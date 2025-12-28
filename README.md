@@ -1,4 +1,134 @@
-# 🧪 LABORATÓRIO DE TESTES - APIs de Notícias e Finanças
+# Fabio_BOT • Painel WhatsApp de Finanças – Guia Completo
+
+Este projeto integra três camadas para monitorar e operar bots de WhatsApp em múltiplos grupos, com visual moderno e métricas em tempo real:
+
+- Backend: FastAPI servindo o dashboard e as APIs financeiras (BTC, B3, RSS, gráficos)
+- Bot: Cliente WhatsApp que responde aos comandos e registra métricas detalhadas por grupo
+- Frontend: Vite + React + Tailwind, 4 colunas simulando grupos, feed estilo WhatsApp e controles por grupo
+
+## Requisitos
+- Windows 10/11
+- Python 3.10+ (recomendado 3.11)
+- Node.js 18+
+- Git instalado e autenticado no GitHub (PAT ou GitHub Desktop)
+
+## Estrutura de Pastas
+- noticias/app/fastapi_server.py → Backend FastAPI + Dashboard HTML
+- noticias/wpp-bot/index.js → Bot WhatsApp e persistência de monitoramento
+- FRONT END/ → Front-end moderno com Vite + React
+- noticias/outputs/ → Persistência (monitor.json, allowed_groups.json, group_names.json, commands.json, imagens)
+
+## Instalação Rápida
+1. Backend (FastAPI)
+   - Abra um terminal na pasta: `c:\Users\FABIO\Desktop\PROJETOS\NOTICIAS\noticias`
+   - Instale dependências Python (exemplos):
+     ```bash
+     pip install fastapi uvicorn httpx yfinance feedparser matplotlib pandas
+     ```
+   - Inicie o servidor:
+     ```bash
+     python -m uvicorn app.fastapi_server:app --host 127.0.0.1 --port 8000
+     ```
+   - Verifique:
+     - Dashboard: http://127.0.0.1:8000/dashboard
+     - Health: http://127.0.0.1:8000/health
+
+2. Bot (WhatsApp)
+   - Abra outro terminal em: `c:\Users\FABIO\Desktop\PROJETOS\NOTICIAS\noticias\wpp-bot`
+   - Inicie:
+     ```bash
+     node index.js
+     ```
+   - O bot entra em “inChat”, registra eventos e escreve no `noticias/outputs/monitor.json`
+   - Comandos no grupo (exemplos):
+     - `atualiza ai` → dispara blocos de mercado
+     - `.btc` → dispara bloco de Bitcoin + gráfico 5 anos
+     - `permitir aqui` / `bloquear aqui` (apenas admin) → gerencia grupos permitidos
+
+3. Frontend (Vite + React)
+   - Terminal em: `c:\Users\FABIO\Desktop\PROJETOS\NOTICIAS\FRONT END`
+   - Instale e rode:
+     ```bash
+     npm install
+     npm run dev
+     ```
+   - Acesse: http://localhost:3000/
+
+## Como Funciona a Integração
+- Bot escreve métricas e eventos por grupo em `noticias/outputs/monitor.json`:
+  - events: lista com { group_id, type, body, at, author }
+  - groups[gid]: { count, latencies[], errors, comandos{atualiza, btc, bot, ponto}, triggers[] , last }
+- Backend expõe endpoints para o front:
+  - `GET /dashboard/groups` → até 4 grupos (união de permitidos + vistos em monitor), ordenados por atividade
+  - `GET /dashboard/monitor` → estado completo das métricas e feed
+  - `POST /dashboard/command?type=send|allow|block|setName&group_id=...&text=...` → fila de comandos
+- Front consome esses endpoints a cada 3s, renderizando:
+  - 4 colunas estilo WhatsApp (2 grupos ativos + 2 slots disponíveis)
+  - Feed com balões: RECEBIDA (esquerda, mostra número) e BOT/RESPONDIDA (direita)
+  - Métricas por grupo: Latência média, Processado, Taxa de sucesso, Sentimento, Uptime, Erros, Comandos
+  - Controles por grupo: Permitir, Bloquear, Salvar nome, Enviar comando
+
+## Operando o Grupo “Teste”
+1. Com o bot ligado, mande no grupo “Teste”: `atualiza ai`
+2. Em até 3s, o grupo aparece no front (mesmo que não esteja na lista de permitidos)
+3. Opcional: clique “Permitir” para habilitar o grupo no filtro do bot
+4. Edite o “Nome do grupo” e clique “Salvar nome”
+5. Use o campo de comando para enviar `.btc` ou `atualiza ai` direto do front
+6. Veja o feed e métricas atualizando em tempo real; a linha “Quem pediu ‘atualiza ai’” lista os números
+
+## Painel Moderno (Detalhes)
+- Paleta: verde clássico (#25D366), verdes escuros e cinzas profundos (modo noturno)
+- Layout: 4 colunas com avatar e identificação, feed rolante, última mensagem em balão, métricas em cards
+- Atualização: polling a cada 3s (pode evoluir para SSE)
+- Segurança: CORS liberado no backend para o Vite consumir sem bloqueios
+
+## Integração Gemini (PT-BR)
+- Front usa `.env.local` com `GEMINI_API_KEY`
+- Persona “Assistente de Operações do Fabio_BOT” (respostas em português, sem inventar dados)
+- Exibe “AI Operations Insights” com base nas métricas carregadas
+
+## Troubleshooting
+- Front não mostra grupo:
+  - Envie qualquer mensagem no grupo (ex.: “atualiza ai”) para aparecer em `/dashboard/monitor`
+  - Verifique `monitor.json` e se o backend está servindo `GET /dashboard/groups`
+- Erro de CORS:
+  - Backend usa `CORSMiddleware(allow_origins=["*"], ...)`
+- “Invalid hook call” no front:
+  - Não usar import maps para React quando Vite já bundleia via node_modules (corrigido)
+- BTC divergente:
+  - Bot valida yfinance com CoinGecko para períodos longos; usa fallback quando há diferença >10pp
+
+## Comandos Úteis
+- Bot: permitir/bloquear pelo WhatsApp (apenas admin: `permitir aqui`, `bloquear aqui`)
+- Dashboard: permitir/bloquear/salvar nome/enviar comando pelo front (via `POST /dashboard/command`)
+- Backend: `python -m uvicorn app.fastapi_server:app --host 127.0.0.1 --port 8000`
+- Front: `npm run dev` (porta 3000)
+
+## Publicação no GitHub
+1. Inicializar repositório local (na raiz `c:\Users\FABIO\Desktop\PROJETOS\NOTICIAS`):
+   ```bash
+   git init
+   git add .
+   git commit -m "Fabio_BOT: backend FastAPI + bot WhatsApp + frontend Vite React (dashboard 4 colunas)"
+   ```
+2. Configurar remoto e subir para `https://github.com/fabiorjvr/noticias2026`:
+   ```bash
+   git branch -M main
+   git remote add origin https://github.com/fabiorjvr/noticias2026.git
+   git push -u origin main
+   ```
+   - Se pedir credenciais, use PAT (Token de Acesso Pessoal) do GitHub com permissão `repo`
+   - Alternativamente use GitHub Desktop para autenticar e publicar
+
+## Roadmap de Refinos (Opcional)
+- Placeholder estilizado nas colunas vazias e acentos #25D366 puros
+- SSE/WebSocket para atualizações em tempo real sem polling
+- Métricas adicionais: uptime rolling, taxa de erro por bloco M2..M6, heatmap de latência
+- Exportação CSV/JSON das métricas e eventos por grupo
+
+---
+
+Com isso, o Fabio_BOT opera em múltiplos grupos com visual moderno, dados confiáveis e integração completa front ↔ backend ↔ bot, tudo em português do Brasil.
 
 ## 🎯 Objetivo
 Testar e validar todas as APIs gratuitas de:
