@@ -1,0 +1,5 @@
+{
+  "name": "FinanceBot Hub",
+  "description": "A high-performance monitoring dashboard for financial telegram/whatsapp bots, featuring real-time analytics, bot health tracking, and an integrated Gemini AI assistant for operational insights.",
+  "requestFramePermissions": []
+}
